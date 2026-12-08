@@ -33,6 +33,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
   tipos!: any[];
   clases!: any[];
   enfoques!: any[];
+  modalidades!: any[];
   nivelSeleccionado!: number;
   subNivelSeleccionado!: number;
   proyectosSelect!: any[];
@@ -70,6 +71,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     tipo: ['', Validators.required],
     clase: ['', Validators.required],
     enfoque: ['', Validators.required],
+    modalidad: ['', Validators.required],
     creditos: ['', [Validators.required, Validators.min(1)]],
     espacio_modular: ['', Validators.required],
     agrupacion_espacios: ['', Validators.required],
@@ -83,7 +85,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
   });
 
   formSoportes = this.fb.group({
-    soporte: ['', Validators.required],
+    soporte: [''],
     aprobado: [''],
     observaciones: [''],
   });
@@ -118,7 +120,10 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     this.formStep3 = this.formSoportes;
 
     await this.cargarDatosSelect();
+    /*
+    // CARGUE DOCUMENTAL DESACTIVADO
     this.gestorDocumentalService.clearLocalFiles();
+    */
 
     this.activatedRoute.params.subscribe((params) => {
       this.accion = params['accion'];
@@ -150,9 +155,12 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       this.deshabilitarSelectores();
     }
 
+    /*
+    // CARGUE Y OBSERVACIONES DESACTIVADOS
     if (this.visualizar) {
       this.formSoportes.get('aprobado')?.disable();
     }
+    */
   }
 
   private deshabilitarSelectores(): void {
@@ -163,6 +171,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       'tipo',
       'clase',
       'enfoque',
+      'modalidad',
       'espacio_modular',
       'agrupacion_espacios',
       'espacios_requeridos',
@@ -176,6 +185,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       await this.cargarTipos();
       await this.cargarClases();
       await this.cargarEnfoques();
+      await this.cargarModalidades();
       await this.cargarEspaciosAcademicos();
       await this.cargarEstadosAprobacion();
     } catch (error) {
@@ -274,6 +284,22 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     });
   }
 
+  async cargarModalidades(): Promise<any> {
+    const idModalidades = 246;
+    return new Promise<any>((resolve) => {
+      this.parametrosService
+        .get(
+          `parametro?query=Activo:true,TipoParametroId:${idModalidades}&sortby=Nombre&order=asc&limit=0`,
+        )
+        .subscribe((response: any) => {
+          if (Object.keys(response.Data[0]).length > 0) {
+            this.modalidades = response.Data;
+            resolve(true);
+          }
+        });
+    });
+  }
+
   async cargarAgrupacionEspacios(
     byFacultad?: any,
   ): Promise<AgrupacionEspacios[]> {
@@ -316,6 +342,8 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     });
   }
 
+  /*
+  // ESPACIOS REQUERIDOS DESACTIVADOS
   obtenerEspaciosRequeridos(event: any): void {
     const idsSeleccionados: string[] = event.value;
 
@@ -323,6 +351,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       idsSeleccionados.includes(espacio._id),
     );
   }
+  */
 
   onNivelChange(event: any): void {
     this.nivelSeleccionado = event.value;
@@ -375,6 +404,8 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     }
   }
 
+  /*
+  // CARGUE DOCUMENTAL DESACTIVADO
   onChangeArchivosSeleccionados(event: any) {
     const archivosSeleccionados: FileList | null = event.target.files;
 
@@ -442,23 +473,26 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       this.archivosSoporte.splice(index, 1);
     }
   }
+  */
 
   formularioCompleto(): boolean {
     const formsValid =
       this.formularioValido(this.formProyecto) &&
-      this.formEspacioAcademico.valid &&
-      this.formSoportes.valid;
+      this.formEspacioAcademico.valid;
     const totalHoras =
       this.valorHorasTotal ===
       Number(this.formEspacioAcademico.get('creditos')!.value) *
         this.horasCredito;
+    /*
+    // VALIDACION DE ARCHIVOS DESACTIVADA
     let archivosValid = true;
     const archivosErroneos = this.validarArchivos(this.archivosSoporte);
     if (archivosErroneos.length > 0) {
       archivosValid = false;
     }
+    */
 
-    return formsValid && totalHoras && archivosValid;
+    return formsValid && totalHoras;
   }
 
   private formularioValido(form: FormGroup): boolean {
@@ -502,6 +536,8 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       Number(this.formEspacioAcademico.get('hta')!.value);
   }
 
+  /*
+  // LOGICA DE VALIDACION Y CARGUE DOCUMENTAL DESACTIVADA
   validarArchivos(archivos: File[]): string[] {
     const archivosErroneos: string[] = [];
     for (const archivo of archivos) {
@@ -582,7 +618,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
         idArchivos.forEach((id, i) => {
           this.gestorDocumentalService.getByIdLocal(id).subscribe(
             () => {
-              /* Ya está */
+              // Ya está
             },
             () => {
               notDonwloaded.push(id);
@@ -623,6 +659,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       });
     });
   }
+  */
 
   postEspacio_Academico(espacio_academico: EspacioAcademico) {
     this.espaciosAcademicosService
@@ -693,6 +730,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     newEspacio_Academico.clasificacion_espacio_id =
       this.formStep2.get('clase')!.value;
     newEspacio_Academico.enfoque_id = this.formStep2.get('enfoque')!.value;
+    newEspacio_Academico.modalidad_id = this.formStep2.get('modalidad')!.value;
     newEspacio_Academico.creditos = Number(
       this.formStep2.get('creditos')!.value,
     );
@@ -706,12 +744,19 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       HTC: Number(this.formStep2.get('htc')!.value),
       HTA: Number(this.formStep2.get('hta')!.value),
     };
+    /*
+    // ESPACIOS REQUERIDOS DESACTIVADOS AL CREAR
     newEspacio_Academico.espacios_requeridos = this.formStep2.get(
       'espacios_requeridos',
     )!.value;
+    */
+    newEspacio_Academico.espacios_requeridos = [];
+    /*
+    // CARGUE DOCUMENTAL DESACTIVADO AL CREAR
     const archivos = await this.prepararArchivos();
     newEspacio_Academico.soporte_documental =
       await this.cargarArchivos(archivos);
+    */
     // que no están disponibles para primer instante, y tampoco en rol ASIS_PROYECTO
     const estado = this.estadosAprobacion.find(
       (estado: any) => estado.codigo_abreviacion == STD.IN_EDIT,
@@ -742,6 +787,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     editEspacio_Academico.clasificacion_espacio_id =
       this.formStep2.get('clase')!.value;
     editEspacio_Academico.enfoque_id = this.formStep2.get('enfoque')!.value;
+    editEspacio_Academico.modalidad_id = this.formStep2.get('modalidad')!.value;
     editEspacio_Academico.creditos = Number(
       this.formStep2.get('creditos')!.value,
     );
@@ -756,9 +802,15 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       HTA: Number(this.formStep2.get('hta')!.value),
     };
     editEspacio_Academico.grupo = this.formStep2.get('grupos')!.value;
+    /*
+    // ESPACIOS REQUERIDOS DESACTIVADOS AL EDITAR
     editEspacio_Academico.espacios_requeridos = this.formStep2.get(
       'espacios_requeridos',
     )!.value;
+    */
+    editEspacio_Academico.espacios_requeridos = [];
+    /*
+    // CARGUE DOCUMENTAL DESACTIVADO AL EDITAR
     const archivosNuevos = await this.prepararArchivos();
     if (archivosNuevos.length >= this.archivosSoporte.length) {
       editEspacio_Academico.soporte_documental =
@@ -766,6 +818,9 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     } else {
       editEspacio_Academico.soporte_documental = [];
     }
+    */
+    /*
+    // ESTADO Y OBSERVACIONES DESACTIVADOS EN EL PASO FINAL
     if (this.IsAdmin) {
       editEspacio_Academico.estado_aprobacion_id =
         this.formStep3.get('aprobado')!.value;
@@ -779,6 +834,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       editEspacio_Academico.observacion =
         this.formStep3.get('observaciones')!.value;
     }
+    */
     // que no se manejan pero requieren
     editEspacio_Academico.inscritos = 0;
     editEspacio_Academico.periodo_id = 0;
@@ -823,7 +879,10 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     } else {
       this.formProyecto.markAllAsTouched();
       this.formEspacioAcademico.markAllAsTouched();
+      /*
+      // FORMULARIO DE SOPORTES Y OBSERVACIONES DESACTIVADO
       this.formSoportes.markAllAsTouched();
+      */
       this.highlightInvalidFields(); // Llama al método para resaltar campos inválidos
       this.popUpManager.showPopUpGeneric(
         this.translate.instant('espacios_academicos.espacios_academicos'),
@@ -838,7 +897,10 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     this.formStep1.reset();
     this.espaciosRequeridos = [];
     this.formStep2.reset();
+    /*
+    // LIMPIEZA DE SOPORTES DOCUMENTALES DESACTIVADA
     this.archivosSoporte = [];
+    */
   }
 
   async cargarFormulario(espacioAcademico: EspacioAcademico) {
@@ -859,7 +921,11 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       proyecto_curricular: contexto.proyecto.Id,
     });
 
+    /*
+    // CARGUE DE ESPACIOS REQUERIDOS DESACTIVADO
     const espaciosRequeridos = this.cargarEspaciosRequeridos(espacioAcademico);
+    */
+    const espaciosRequeridos: any[] = [];
     this.formStep2.patchValue(
       this.obtenerValoresFormularioEspacio(
         espacioAcademico,
@@ -867,11 +933,14 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       ),
     );
     this.CalcularHorasTotal();
+    /*
+    // CARGUE DE SOPORTES Y OBSERVACIONES DESACTIVADO
     this.cargarSoportesDocumentales(espacioAcademico);
     this.formStep3.patchValue({
       aprobado: espacioAcademico.estado_aprobacion_id,
       observaciones: espacioAcademico.observacion,
     });
+    */
   }
 
   private obtenerContextoFormulario(espacioAcademico: EspacioAcademico) {
@@ -934,6 +1003,8 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     this.btnAgrupaciondisabled = true;
   }
 
+  /*
+  // RECUPERACION DE ESPACIOS REQUERIDOS DESACTIVADA
   private cargarEspaciosRequeridos(espacioAcademico: EspacioAcademico) {
     let espaciosRequeridos: any[] = [];
     if (Array.isArray(espacioAcademico.espacios_requeridos)) {
@@ -952,6 +1023,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     }
     return espaciosRequeridos;
   }
+  */
 
   private obtenerValoresFormularioEspacio(
     espacioAcademico: EspacioAcademico,
@@ -974,6 +1046,10 @@ export class FormEspaciosAcademicosComponent implements OnInit {
         this.enfoques.find(
           (enfoque) => enfoque.Id == espacioAcademico.enfoque_id,
         )?.Id ?? espacioAcademico.enfoque_id,
+      modalidad:
+        this.modalidades.find(
+          (modalidad) => modalidad.Id == espacioAcademico.modalidad_id,
+        )?.Id ?? espacioAcademico.modalidad_id,
       creditos: espacioAcademico.creditos,
       espacio_modular: espacioAcademico.espacio_modular,
       agrupacion_espacios: espacioAcademico.agrupacion_espacios_id,
@@ -986,6 +1062,8 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     };
   }
 
+  /*
+  // RECUPERACION DE SOPORTES DOCUMENTALES DESACTIVADA
   private cargarSoportesDocumentales(espacioAcademico: EspacioAcademico) {
     let fillSoporte = '';
     const soportesDocumentalesRaw: any[] = Array.isArray(
@@ -1039,12 +1117,12 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       })
       .catch(notificarErrorSoporte);
   }
+  */
 
   highlightInvalidFields() {
     const controlGroups: FormGroup[] = [
       this.formProyecto,
       this.formEspacioAcademico,
-      this.formSoportes,
     ];
 
     for (const controlGroup of controlGroups) {

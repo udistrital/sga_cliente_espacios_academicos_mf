@@ -10,6 +10,7 @@ export class EspacioAcademico {
   tipo_espacio_id!: number;
   clasificacion_espacio_id!: number;
   enfoque_id!: number;
+  modalidad_id!: number;
   espacios_requeridos!: Object[];
   grupo!: string;
   inscritos!: number;
