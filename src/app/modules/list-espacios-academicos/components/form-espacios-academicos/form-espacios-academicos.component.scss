@@ -1,15 +1,99 @@
+.espacios-form-card {
+  overflow: hidden;
+  border: 1px solid #e7edf2;
+  border-radius: 16px;
+  box-shadow: 0 8px 26px rgb(22 55 80 / 8%);
+}
+
+.espacios-form-card > mat-card-header {
+  padding: 1.25rem 1.5rem 0.75rem;
+  background: #fff;
+}
+
 .back-button mat-icon {
   color: #fff;
 }
+
 .card-title {
   display: flex;
   align-items: center;
   gap: 1rem;
   margin-bottom: 0.5rem;
+  color: #013960;
+  font-size: clamp(1.2rem, 2vw, 1.6rem);
+  font-weight: 700;
+}
+
+.back-button {
+  flex: 0 0 auto;
+  box-shadow: 0 3px 10px rgb(3 102 142 / 20%);
+}
+
+.espacios-form-content {
+  padding: 1rem 1.5rem 1.5rem;
+}
+
+.spaces-stepper {
+  border-radius: 12px;
 }
 
 .step-content-form {
-  margin-top: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  margin-top: 1rem;
+}
+
+.step-content-form mat-form-field {
+  width: min(100%, 32rem);
+}
+
+.step-content-form button {
+  margin-top: 0.25rem;
+}
+
+.espacios-form-card .responsive-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: start;
+  gap: 0.25rem 1rem;
+}
+
+.espacios-form-card .form-item {
+  min-width: 0;
+}
+
+.espacios-form-card .form-field {
+  width: 100%;
+}
+
+.horas-trabajo {
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  border: 1px solid #b3d1dd;
+  border-radius: 12px;
+  background: #e1edf2;
+}
+
+.horas-trabajo h2 {
+  margin-top: 0;
+  color: #02547c;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.container-bottons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.container-bottons button {
+  min-height: 2.75rem;
+  border-radius: 8px;
 }
 
 .horas-error-hint {
@@ -123,6 +207,22 @@
 }
 
 @media (max-width: 600px) {
+  .espacios-form-card > mat-card-header {
+    padding: 1rem 1rem 0.5rem;
+  }
+
+  .espacios-form-content {
+    padding: 0.75rem 1rem 1rem;
+  }
+
+  .horas-trabajo {
+    padding: 1rem 0.75rem;
+  }
+
+  .container-bottons button {
+    flex: 1 1 8rem;
+  }
+
   .prerequisitos-heading {
     padding-right: 1rem;
     padding-left: 1rem;
