@@ -1,4 +1,4 @@
-<mat-card>
+<mat-card class="espacios-form-card">
   <mat-card-header>
     <mat-card-title class="card-title">
       <button mat-mini-fab color="primary" routerLink="" class="back-button">
@@ -7,8 +7,13 @@
       {{ "espacios_academicos.crear_espacios" | translate }}
     </mat-card-title>
   </mat-card-header>
-  <mat-card-content>
-    <mat-stepper orientation="vertical" [linear]="false" #stepper>
+  <mat-card-content class="espacios-form-content">
+    <mat-stepper
+      orientation="vertical"
+      [linear]="false"
+      #stepper
+      class="spaces-stepper"
+    >
       <mat-step [stepControl]="formStep1">
         <ng-template matStepLabel>{{
           "espacios_academicos.select_proyecto" | translate
@@ -201,7 +206,7 @@
 
             <div class="form-item form-col1">
               <mat-form-field class="form-field">
-                <mat-label>{{ "GLOBAL.clase" | translate }}</mat-label>
+                <mat-label>{{ "GLOBAL.naturaleza" | translate }}</mat-label>
                 <mat-select formControlName="clase">
                   @for (clase of clases; track clase) {
                     <mat-option [value]="clase.Id">{{
@@ -243,6 +248,27 @@
 
             <div class="form-item form-col1">
               <mat-form-field class="form-field">
+                <mat-label>{{ "GLOBAL.modalidad" | translate }}</mat-label>
+                <mat-select formControlName="modalidad">
+                  @for (modalidad of modalidades; track modalidad) {
+                    <mat-option [value]="modalidad.Id">{{
+                      modalidad.Nombre
+                    }}</mat-option>
+                  }
+                </mat-select>
+                @if (
+                  formEspacioAcademico?.get("modalidad")?.touched &&
+                  formEspacioAcademico?.get("modalidad")?.invalid
+                ) {
+                  <mat-hint align="start">{{
+                    "GLOBAL.falta_campo" | translate
+                  }}</mat-hint>
+                }
+              </mat-form-field>
+            </div>
+
+            <div class="form-item form-col1">
+              <mat-form-field class="form-field">
                 <mat-label>{{ "GLOBAL.creditos" | translate }}</mat-label>
                 <input
                   matInput
@@ -267,11 +293,11 @@
                   "espacios_academicos.espacio_modular" | translate
                 }}</mat-label>
                 <mat-select formControlName="espacio_modular">
-                  <mat-option [value]="true">{{
-                    "GLOBAL.si" | translate
-                  }}</mat-option>
                   <mat-option [value]="false">{{
                     "GLOBAL.no" | translate
+                  }}</mat-option>
+                  <mat-option [value]="true">{{
+                    "GLOBAL.si" | translate
                   }}</mat-option>
                 </mat-select>
                 @if (
@@ -448,6 +474,7 @@
               </div>
             </div>
 
+            <!-- ESPACIOS REQUERIDOS DESACTIVADOS
             <div class="form-item form-col1">
               <mat-form-field class="form-field">
                 <mat-label>{{
@@ -466,8 +493,10 @@
                 </mat-select>
               </mat-form-field>
             </div>
+            -->
           </div>
         </form>
+        <!--
         <mat-card class="margin-y prerequisitos-card">
           <div class="prerequisitos-heading">
             <div class="prerequisitos-title">
@@ -507,16 +536,18 @@
             }
           </mat-card-content>
         </mat-card>
+        -->
 
         <div class="container-bottons">
           <button mat-flat-button color="warn" matStepperPrevious>
             {{ "GLOBAL.regresar" | translate }}
           </button>
-          <button mat-flat-button color="accent" matStepperNext>
+          <!-- <button mat-flat-button color="accent" matStepperNext>
             {{ "GLOBAL.siguiente" | translate }}
-          </button>
+          </button> -->
         </div>
       </mat-step>
+      <!--
       <mat-step [stepControl]="formStep3">
         <ng-template matStepLabel>{{
           "espacios_academicos.soporte_observacion" | translate
@@ -524,7 +555,6 @@
         <form [formGroup]="formStep3" class="soporte step-content-form">
           <h2>{{ "GLOBAL.soporte_documental" | translate }}</h2>
 
-          <!-- CARGADOR DE ARCHIVOS -->
           <mat-form-field class="form-field">
             @if (accion == "crear" || accion == "editar") {
               <div
@@ -596,7 +626,6 @@
             }
           </mat-form-field>
 
-          <!-- SELECT DE ESTADO -->
           @if (IsAdmin) {
             <mat-form-field class="form-field">
               <mat-label>{{
@@ -612,7 +641,6 @@
             </mat-form-field>
           }
 
-          <!-- OBSERVACIONES -->
           <mat-form-field class="form-field">
             <mat-label>{{ "GLOBAL.observaciones" | translate }}</mat-label>
             <textarea
@@ -628,6 +656,7 @@
           </button>
         </div>
       </mat-step>
+      -->
     </mat-stepper>
     @if (modificandoEspacio) {
       <div class="container-bottons">
