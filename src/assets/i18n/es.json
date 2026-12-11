@@ -540,7 +540,7 @@
     "docente": "Docente",
     "diligenciar_paso": "Debe diligenciar este paso",
     "tipo": "Tipo",
-    "clase": "Clase",
+    "naturaleza": "Naturaleza del espacio académico",
     "grupos": "Grupos",
     "total": "Total",
     "falta_campo": "** Debe llenar este campo",

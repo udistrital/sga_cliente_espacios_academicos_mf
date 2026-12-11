@@ -206,7 +206,7 @@
 
             <div class="form-item form-col1">
               <mat-form-field class="form-field">
-                <mat-label>{{ "GLOBAL.clase" | translate }}</mat-label>
+                <mat-label>{{ "GLOBAL.naturaleza" | translate }}</mat-label>
                 <mat-select formControlName="clase">
                   @for (clase of clases; track clase) {
                     <mat-option [value]="clase.Id">{{
@@ -248,9 +248,7 @@
 
             <div class="form-item form-col1">
               <mat-form-field class="form-field">
-                <mat-label>{{
-                  "GLOBAL.modalidad" | translate
-                }}</mat-label>
+                <mat-label>{{ "GLOBAL.modalidad" | translate }}</mat-label>
                 <mat-select formControlName="modalidad">
                   @for (modalidad of modalidades; track modalidad) {
                     <mat-option [value]="modalidad.Id">{{
@@ -295,11 +293,11 @@
                   "espacios_academicos.espacio_modular" | translate
                 }}</mat-label>
                 <mat-select formControlName="espacio_modular">
-                  <mat-option [value]="true">{{
-                    "GLOBAL.si" | translate
-                  }}</mat-option>
                   <mat-option [value]="false">{{
                     "GLOBAL.no" | translate
+                  }}</mat-option>
+                  <mat-option [value]="true">{{
+                    "GLOBAL.si" | translate
                   }}</mat-option>
                 </mat-select>
                 @if (

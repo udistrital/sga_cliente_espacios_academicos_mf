@@ -47,7 +47,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
   visualizar!: boolean;
   camposDisabled: boolean = false;
   modificandoEspacio: boolean = false;
-  readonly horasCredito: number = 48;
+  readonly horasCreditoSemanal: number = 3;
   valorHorasTotal: number = 0;
   mensajeTotalHoras!: string;
   IsAdmin!: boolean;
@@ -193,24 +193,42 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     }
   }
 
+  ordenarAlfabeticamente<T extends { Nombre?: string; nombre?: string }>(
+    opciones: T[],
+  ): T[] {
+    return [...opciones].sort((a, b) =>
+      (a.Nombre ?? a.nombre ?? '').localeCompare(
+        b.Nombre ?? b.nombre ?? '',
+        'es',
+        { sensitivity: 'base' },
+      ),
+    );
+  }
+
   async cargarNiveles(): Promise<any> {
     return new Promise((resolve) => {
       this.projectService
         .get('nivel_formacion?query=Activo:true&sortby=Id&order=asc&limit=0')
         .subscribe((response: any) => {
           if (Object.keys(response[0]).length > 0) {
-            this.niveles = response.filter(
-              (nivel: any) => nivel.NivelFormacionPadreId == undefined,
+            this.niveles = this.ordenarAlfabeticamente(
+              response.filter(
+                (nivel: any) => nivel.NivelFormacionPadreId == undefined,
+              ),
             );
-            this.subNivelesPregrado = response.filter(
-              (nivel: any) =>
-                nivel.NivelFormacionPadreId &&
-                nivel.NivelFormacionPadreId.Id == 1,
+            this.subNivelesPregrado = this.ordenarAlfabeticamente(
+              response.filter(
+                (nivel: any) =>
+                  nivel.NivelFormacionPadreId &&
+                  nivel.NivelFormacionPadreId.Id == 1,
+              ),
             );
-            this.subNivelesPosgrado = response.filter(
-              (nivel: any) =>
-                nivel.NivelFormacionPadreId &&
-                nivel.NivelFormacionPadreId.Id == 2,
+            this.subNivelesPosgrado = this.ordenarAlfabeticamente(
+              response.filter(
+                (nivel: any) =>
+                  nivel.NivelFormacionPadreId &&
+                  nivel.NivelFormacionPadreId.Id == 2,
+              ),
             );
             this.subNiveles = [
               ...this.subNivelesPosgrado,
@@ -230,7 +248,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
         )
         .subscribe((response: any) => {
           if (Object.keys(response[0]).length > 0) {
-            this.proyectos = response;
+            this.proyectos = this.ordenarAlfabeticamente(response);
             resolve(true);
           }
         });
@@ -245,7 +263,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
         )
         .subscribe((response: any) => {
           if (Object.keys(response.Data[0]).length > 0) {
-            this.tipos = response.Data;
+            this.tipos = this.ordenarAlfabeticamente(response.Data);
             resolve(true);
           }
         });
@@ -261,7 +279,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
         )
         .subscribe((response: any) => {
           if (Object.keys(response.Data[0]).length > 0) {
-            this.clases = response.Data;
+            this.clases = this.ordenarAlfabeticamente(response.Data);
             resolve(true);
           }
         });
@@ -277,7 +295,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
         )
         .subscribe((response: any) => {
           if (Object.keys(response.Data[0]).length > 0) {
-            this.enfoques = response.Data;
+            this.enfoques = this.ordenarAlfabeticamente(response.Data);
             resolve(true);
           }
         });
@@ -293,7 +311,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
         )
         .subscribe((response: any) => {
           if (Object.keys(response.Data[0]).length > 0) {
-            this.modalidades = response.Data;
+            this.modalidades = this.ordenarAlfabeticamente(response.Data);
             resolve(true);
           }
         });
@@ -312,7 +330,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
         .get('agrupacion-espacios?query=activo:true' + facuId + '&limit=0')
         .subscribe((response: any) => {
           if (Object.keys(response.Data[0]).length > 0) {
-            resolve(response.Data);
+            resolve(this.ordenarAlfabeticamente(response.Data));
           }
         });
     });
@@ -325,7 +343,9 @@ export class FormEspaciosAcademicosComponent implements OnInit {
           'espacio-academico?query=espacio_academico_padre,activo:true&limit=0',
         )
         .subscribe((response: any) => {
-          this.espaciosAcademicos = response['Data'];
+          this.espaciosAcademicos = this.ordenarAlfabeticamente(
+            response['Data'],
+          );
           resolve(true);
         });
     });
@@ -336,7 +356,9 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       this.espaciosAcademicosService
         .get('estado-aprobacion?query=activo:true&limit=0')
         .subscribe((response: any) => {
-          this.estadosAprobacion = response['Data'];
+          this.estadosAprobacion = this.ordenarAlfabeticamente(
+            response['Data'],
+          );
           resolve(true);
         });
     });
@@ -366,14 +388,13 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     this.proyectosSelect = [];
     this.subNivelSeleccionado = event.value;
     this.formProyecto.get('proyecto_curricular')?.setValue('');
-    this.proyectos.forEach((proyecto) => {
-      if (
-        proyecto.NivelFormacionId &&
-        proyecto.NivelFormacionId.Id == event.value
-      ) {
-        this.proyectosSelect.push(proyecto);
-      }
-    });
+    this.proyectosSelect = this.ordenarAlfabeticamente(
+      this.proyectos.filter(
+        (proyecto) =>
+          proyecto.NivelFormacionId &&
+          proyecto.NivelFormacionId.Id == event.value,
+      ),
+    );
   }
 
   onProyectoChange(event: any): void {
@@ -482,7 +503,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     const totalHoras =
       this.valorHorasTotal ===
       Number(this.formEspacioAcademico.get('creditos')!.value) *
-        this.horasCredito;
+        this.horasCreditoSemanal;
     /*
     // VALIDACION DE ARCHIVOS DESACTIVADA
     let archivosValid = true;
@@ -515,12 +536,12 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     if (
       this.valorHorasTotal !=
       Number(this.formEspacioAcademico.get('creditos')!.value) *
-        this.horasCredito
+        this.horasCreditoSemanal
     ) {
       this.mensajeTotalHoras =
-        'El total de horas debe ser igual a: ' +
+        'El total de horas semanales debe ser igual a: ' +
         Number(this.formEspacioAcademico.get('creditos')!.value) *
-          this.horasCredito +
+          this.horasCreditoSemanal +
         'h';
       error = true;
     } else {
@@ -970,10 +991,12 @@ export class FormEspaciosAcademicosComponent implements OnInit {
 
     this.nivelSeleccionado = nivel.Id;
     this.subNivelSeleccionado = subnivel.Id;
-    this.proyectosSelect = this.proyectos.filter(
-      (proyecto) =>
-        proyecto.NivelFormacionId &&
-        proyecto.NivelFormacionId.Id == subnivel.Id,
+    this.proyectosSelect = this.ordenarAlfabeticamente(
+      this.proyectos.filter(
+        (proyecto) =>
+          proyecto.NivelFormacionId &&
+          proyecto.NivelFormacionId.Id == subnivel.Id,
+      ),
     );
 
     return { proyecto, nivel, subnivel };
