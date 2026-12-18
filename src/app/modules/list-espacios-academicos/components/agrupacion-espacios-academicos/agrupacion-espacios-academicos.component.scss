@@ -1,4 +1,104 @@
-//HOVER SOBRE LAS FILAS
-.mat-mdc-row:hover .mat-mdc-cell {
-  background-color: var(--color100);
+.agrupacion-page {
+  overflow: hidden;
+  border: 1px solid #e7edf2;
+  border-radius: 16px;
+  box-shadow: 0 8px 26px rgb(22 55 80 / 8%);
+}
+
+.agrupacion-page > mat-card-header {
+  padding: 1.25rem 1.5rem 0.75rem;
+  background: #fff;
+}
+
+.agrupacion-page mat-card-title {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  color: #013960;
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
+  font-weight: 700;
+}
+
+.agrupacion-page .back-button mat-icon {
+  color: #fff;
+}
+
+.agrupacion-content {
+  padding: 0 1.5rem 1.5rem;
+}
+
+.agrupacion-content > h3 {
+  color: #02547c;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.agrupacion-form-card {
+  margin-bottom: 1.75rem;
+  border: 1px solid #b3d1dd;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px rgb(22 55 80 / 6%);
+}
+
+.agrupacion-form-card .responsive-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  align-items: start;
+  gap: 0.25rem 1rem;
+}
+
+.agrupacion-form-card .form-item,
+.agrupacion-form-card .form-field {
+  width: 100%;
+  min-width: 0;
+}
+
+.agrupacion-form-card .full-width {
+  grid-column: 1 / -1;
+}
+
+.agrupacion-form-card textarea {
+  min-height: 5rem;
+  resize: vertical;
+}
+
+.agrupacion-page .table-container {
+  overflow-x: auto;
+  border: 1px solid #e5ebf0;
+  border-radius: 12px;
+}
+
+.agrupacion-page table {
+  width: 100%;
+  min-width: 32rem;
+}
+
+.agrupacion-page .mat-mdc-header-row {
+  background: #e1edf2;
+}
+
+.agrupacion-page .mat-mdc-header-cell {
+  color: #02547c;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.agrupacion-page .mat-mdc-row:hover .mat-mdc-cell {
+  background-color: #e1edf2;
+}
+
+.agrupacion-page .mat-mdc-cell,
+.agrupacion-page .mat-mdc-header-cell {
+  padding: 0.8rem 1rem;
+  border-bottom-color: #edf1f4;
+}
+
+@media (max-width: 600px) {
+  .agrupacion-page > mat-card-header {
+    padding: 1rem 1rem 0.5rem;
+  }
+
+  .agrupacion-content {
+    padding: 0 1rem 1rem;
+  }
 }
