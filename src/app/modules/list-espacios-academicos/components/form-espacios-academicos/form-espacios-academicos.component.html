@@ -30,6 +30,7 @@
                 <mat-option [value]="nivel.Id">{{ nivel.Nombre }}</mat-option>
               }
             </mat-select>
+            
             @if (
               formProyecto?.get("nivel")?.touched &&
               formProyecto?.get("nivel")?.invalid
@@ -39,6 +40,17 @@
               >
             }
           </mat-form-field>
+          @if (vieneDesdePlanesEstudio) {
+            <button
+              mat-stroked-button
+              color="primary"
+              type="button"
+              (click)="regresarAPlanesEstudio()"
+            >
+              <mat-icon>arrow_back</mat-icon>
+              Regresar a planes de estudio
+            </button>
+          }
 
           <mat-form-field class="form-field">
             <mat-label>{{ "GLOBAL.subnivel" | translate }}</mat-label>

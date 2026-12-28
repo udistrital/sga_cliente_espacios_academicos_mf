@@ -84,6 +84,13 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     espacios_requeridos: [[]],
   });
 
+  private readonly CLAVE_CONTEXTO_ESPACIO =
+  'sga_contexto_crear_espacio_academico';
+
+  planEstudioId: number | null = null;
+  proyectoCurricularId: number | null = null;
+  vieneDesdePlanesEstudio: boolean = false;
+
   formSoportes = this.fb.group({
     soporte: [''],
     aprobado: [''],
@@ -124,6 +131,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     // CARGUE DOCUMENTAL DESACTIVADO
     this.gestorDocumentalService.clearLocalFiles();
     */
+   this.detectarOrigen();
 
     this.activatedRoute.params.subscribe((params) => {
       this.accion = params['accion'];
@@ -1181,5 +1189,102 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     }
 
     return false;
+  }
+
+  private detectarOrigen(): void {
+    const contextoGuardado = sessionStorage.getItem(
+      this.CLAVE_CONTEXTO_ESPACIO
+    );
+
+    // Si no existe contexto, se abrió desde el flujo habitual.
+    if (!contextoGuardado) {
+      console.log('Espacios Académicos: apertura habitual.');
+      return;
+    }
+
+    try {
+      const contexto = JSON.parse(contextoGuardado);
+
+      // Verificar que venga desde Planes de Estudio.
+      if (
+        contexto.origen !== 'planes-estudio' ||
+        contexto.accion !== 'crear-espacio-academico'
+      ) {
+        console.log('No se recibió contexto de Planes de Estudio.');
+        return;
+      }
+
+      this.vieneDesdePlanesEstudio = true;
+
+      this.planEstudioId = Number(contexto.planEstudioId);
+      this.proyectoCurricularId = Number(
+        contexto.proyectoCurricularId
+      );
+
+      console.log('========== DATOS RECIBIDOS ==========');
+
+      console.log('Origen:', contexto.origen);
+      console.log('Acción:', contexto.accion);
+
+      console.log('ID Plan de Estudios:', this.planEstudioId);
+      console.log('ID Proyecto Curricular:', this.proyectoCurricularId);
+
+      console.log('Ruta de retorno:', contexto.returnUrl);
+      console.log('Fecha de envío:', contexto.fechaCreacion);
+
+      console.log('Objeto completo recibido:', contexto);
+
+      console.log('=====================================');
+
+    } catch (error) {
+      console.error(
+        'Error leyendo contexto de Planes de Estudio:',
+        error
+      );
+    }
+
+    
+  }
+
+  regresarAPlanesEstudio(): void {
+    const contextoGuardado = sessionStorage.getItem(
+      this.CLAVE_CONTEXTO_ESPACIO
+    );
+
+    if (!contextoGuardado) {
+      console.error('No se encontró el contexto de Planes de Estudio.');
+      return;
+    }
+
+    try {
+      const contexto = JSON.parse(contextoGuardado);
+
+      if (!contexto.returnUrl || !contexto.planEstudioId) {
+        console.error('Faltan datos para regresar a Planes de Estudio.');
+        return;
+      }
+
+      // Preparar los datos que se devolverán al MF A.
+      const resultado = {
+        planEstudioId: Number(contexto.planEstudioId),
+        origen: 'espacios-academicos',
+        accion: 'regresar-planes-estudio',
+        fechaRetorno: new Date().toISOString()
+      };
+
+      // Guardar el resultado para que lo lea el MF A.
+      sessionStorage.setItem(
+        'sga_resultado_espacio_academico',
+        JSON.stringify(resultado)
+      );
+
+      console.log('Datos enviados a Planes de Estudio:', resultado);
+
+      // Regresar al MF A.
+      window.location.assign(contexto.returnUrl);
+
+    } catch (error) {
+      console.error('Error al regresar a Planes de Estudio:', error);
+    }
   }
 }
