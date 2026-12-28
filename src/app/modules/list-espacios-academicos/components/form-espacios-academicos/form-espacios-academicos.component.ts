@@ -13,6 +13,7 @@ import { EstadoAprobacion, STD } from 'src/app/models/estado_aprobacion';
 import { MODALS, ROLES } from 'src/app/models/diccionario';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EspacioAcademicoMidService } from 'src/app/services/espacio_academico_mid.service';
+import { PlanEstudioService } from 'src/app/services/plan_estudio.service';
 
 @Component({
   selector: 'app-form-espacios-academicos',
@@ -25,6 +26,10 @@ export class FormEspaciosAcademicosComponent implements OnInit {
   espaciosAcademicos: EspacioAcademico[] = [];
   espaciosRequeridos: EspacioAcademico[] = [];
   estadosAprobacion!: EstadoAprobacion[];
+  programasAcademicos: any[] = []; //colocar tipado
+  programasAcademicosSelect: any[] = [];
+  planEstudio: any[] = []; // colocar tipado
+  planesEstudioSelect: any[] = [];
   niveles!: any[];
   subNivelesPosgrado!: any[];
   subNivelesPregrado!: any[];
@@ -33,6 +38,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
   tipos!: any[];
   clases!: any[];
   enfoques!: any[];
+  modalidades!: any[];
   nivelSeleccionado!: number;
   subNivelSeleccionado!: number;
   proyectosSelect!: any[];
@@ -46,7 +52,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
   visualizar!: boolean;
   camposDisabled: boolean = false;
   modificandoEspacio: boolean = false;
-  readonly horasCredito: number = 48;
+  readonly horasCreditoSemanal: number = 3;
   valorHorasTotal: number = 0;
   mensajeTotalHoras!: string;
   IsAdmin!: boolean;
@@ -59,17 +65,18 @@ export class FormEspaciosAcademicosComponent implements OnInit {
   formProyecto = this.fb.group({
     nivel: ['', Validators.required],
     sub_nivel: ['', Validators.required],
-    proyecto_curricular: ['', Validators.required],
   });
 
   formEspacioAcademico = this.fb.group({
     nombre: ['', Validators.required],
     codigo: ['', Validators.required],
     codigo_abreviacion: ['', Validators.required],
-    plan_estudios: ['', [Validators.required, Validators.min(0)]],
+    programa_academico: ['', Validators.required],
+    plan_estudios: ['', Validators.required],
     tipo: ['', Validators.required],
     clase: ['', Validators.required],
     enfoque: ['', Validators.required],
+    modalidad: ['', Validators.required],
     creditos: ['', [Validators.required, Validators.min(1)]],
     espacio_modular: ['', Validators.required],
     agrupacion_espacios: ['', Validators.required],
@@ -83,7 +90,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
   });
 
   formSoportes = this.fb.group({
-    soporte: ['', Validators.required],
+    soporte: [''],
     aprobado: [''],
     observaciones: [''],
   });
@@ -94,12 +101,12 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     private readonly projectService: ProyectoAcademicoService,
     private readonly parametrosService: ParametrosService,
     private readonly espaciosAcademicosService: EspaciosAcademicosService,
-    private readonly gestorDocumentalService: NewNuxeoService,
     private readonly espacioAcademicoMidService: EspacioAcademicoMidService,
     private readonly autenticationService: ImplicitAutenticationService,
     private readonly popUpManager: PopUpManager,
     private readonly activatedRoute: ActivatedRoute,
     private readonly router: Router,
+    private readonly planEstudiosService: PlanEstudioService,
   ) {}
 
   async ngOnInit() {
@@ -118,7 +125,10 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     this.formStep3 = this.formSoportes;
 
     await this.cargarDatosSelect();
+    /*
+    // CARGUE DOCUMENTAL DESACTIVADO
     this.gestorDocumentalService.clearLocalFiles();
+    */
 
     this.activatedRoute.params.subscribe((params) => {
       this.accion = params['accion'];
@@ -136,6 +146,12 @@ export class FormEspaciosAcademicosComponent implements OnInit {
   manejoDeAcciones() {
     if (this.accion == 'crear') {
       this.modificandoEspacio = true;
+      ['codigo', 'codigo_abreviacion'].forEach((control) => {
+        this.formEspacioAcademico.get(control)?.clearValidators();
+        this.formEspacioAcademico
+          .get(control)
+          ?.updateValueAndValidity({ emitEvent: false });
+      });
     } else if (this.accion == 'editar') {
       this.modificandoEspacio = true;
       this.editar = true;
@@ -145,26 +161,50 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       this.cargarFormulario(this.espacioEdicion);
     }
 
-    if (this.visualizar || this.editar) {
+    if (this.visualizar) {
+      this.camposDisabled = true;
+      this.formStep1.disable();
+      this.formStep2.disable();
+      this.formStep3.disable();
+      this.btnAgrupaciondisabled = true;
+    } else if (this.editar) {
       this.camposDisabled = true;
       this.deshabilitarSelectores();
     }
 
+    /*
+    // CARGUE Y OBSERVACIONES DESACTIVADOS
     if (this.visualizar) {
       this.formSoportes.get('aprobado')?.disable();
     }
+    */
+  }
+
+  get tituloFormulario(): string {
+    if (this.accion === 'crear') {
+      return 'espacios_academicos.crear_espacios';
+    }
+    if (this.accion === 'editar') {
+      return 'espacios_academicos.editar_espacios';
+    }
+    return 'espacios_academicos.consulta_espacios';
   }
 
   private deshabilitarSelectores(): void {
-    ['nivel', 'sub_nivel', 'proyecto_curricular'].forEach((control) =>
+    ['nivel', 'sub_nivel'].forEach((control) =>
       this.formProyecto.get(control)?.disable(),
     );
     [
+      'codigo',
+      'codigo_abreviacion',
       'tipo',
       'clase',
       'enfoque',
+      'modalidad',
       'espacio_modular',
       'agrupacion_espacios',
+      'programa_academico',
+      'plan_estudios',
       'espacios_requeridos',
     ].forEach((control) => this.formEspacioAcademico.get(control)?.disable());
   }
@@ -176,11 +216,24 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       await this.cargarTipos();
       await this.cargarClases();
       await this.cargarEnfoques();
+      await this.cargarModalidades();
       await this.cargarEspaciosAcademicos();
       await this.cargarEstadosAprobacion();
     } catch (error) {
       this.popUpManager.showErrorToast('ERROR GENERAL' + error);
     }
+  }
+
+  ordenarAlfabeticamente<T extends { Nombre?: string; nombre?: string }>(
+    opciones: T[],
+  ): T[] {
+    return [...opciones].sort((a, b) =>
+      (a.Nombre ?? a.nombre ?? '').localeCompare(
+        b.Nombre ?? b.nombre ?? '',
+        'es',
+        { sensitivity: 'base' },
+      ),
+    );
   }
 
   async cargarNiveles(): Promise<any> {
@@ -189,18 +242,24 @@ export class FormEspaciosAcademicosComponent implements OnInit {
         .get('nivel_formacion?query=Activo:true&sortby=Id&order=asc&limit=0')
         .subscribe((response: any) => {
           if (Object.keys(response[0]).length > 0) {
-            this.niveles = response.filter(
-              (nivel: any) => nivel.NivelFormacionPadreId == undefined,
+            this.niveles = this.ordenarAlfabeticamente(
+              response.filter(
+                (nivel: any) => nivel.NivelFormacionPadreId == undefined,
+              ),
             );
-            this.subNivelesPregrado = response.filter(
-              (nivel: any) =>
-                nivel.NivelFormacionPadreId &&
-                nivel.NivelFormacionPadreId.Id == 1,
+            this.subNivelesPregrado = this.ordenarAlfabeticamente(
+              response.filter(
+                (nivel: any) =>
+                  nivel.NivelFormacionPadreId &&
+                  nivel.NivelFormacionPadreId.Id == 1,
+              ),
             );
-            this.subNivelesPosgrado = response.filter(
-              (nivel: any) =>
-                nivel.NivelFormacionPadreId &&
-                nivel.NivelFormacionPadreId.Id == 2,
+            this.subNivelesPosgrado = this.ordenarAlfabeticamente(
+              response.filter(
+                (nivel: any) =>
+                  nivel.NivelFormacionPadreId &&
+                  nivel.NivelFormacionPadreId.Id == 2,
+              ),
             );
             this.subNiveles = [
               ...this.subNivelesPosgrado,
@@ -220,7 +279,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
         )
         .subscribe((response: any) => {
           if (Object.keys(response[0]).length > 0) {
-            this.proyectos = response;
+            this.proyectos = this.ordenarAlfabeticamente(response);
             resolve(true);
           }
         });
@@ -235,7 +294,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
         )
         .subscribe((response: any) => {
           if (Object.keys(response.Data[0]).length > 0) {
-            this.tipos = response.Data;
+            this.tipos = this.ordenarAlfabeticamente(response.Data);
             resolve(true);
           }
         });
@@ -251,7 +310,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
         )
         .subscribe((response: any) => {
           if (Object.keys(response.Data[0]).length > 0) {
-            this.clases = response.Data;
+            this.clases = this.ordenarAlfabeticamente(response.Data);
             resolve(true);
           }
         });
@@ -267,7 +326,23 @@ export class FormEspaciosAcademicosComponent implements OnInit {
         )
         .subscribe((response: any) => {
           if (Object.keys(response.Data[0]).length > 0) {
-            this.enfoques = response.Data;
+            this.enfoques = this.ordenarAlfabeticamente(response.Data);
+            resolve(true);
+          }
+        });
+    });
+  }
+
+  async cargarModalidades(): Promise<any> {
+    const idModalidades = 246;
+    return new Promise<any>((resolve) => {
+      this.parametrosService
+        .get(
+          `parametro?query=Activo:true,TipoParametroId:${idModalidades}&sortby=Nombre&order=asc&limit=0`,
+        )
+        .subscribe((response: any) => {
+          if (Object.keys(response.Data[0]).length > 0) {
+            this.modalidades = this.ordenarAlfabeticamente(response.Data);
             resolve(true);
           }
         });
@@ -286,7 +361,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
         .get('agrupacion-espacios?query=activo:true' + facuId + '&limit=0')
         .subscribe((response: any) => {
           if (Object.keys(response.Data[0]).length > 0) {
-            resolve(response.Data);
+            resolve(this.ordenarAlfabeticamente(response.Data));
           }
         });
     });
@@ -299,10 +374,51 @@ export class FormEspaciosAcademicosComponent implements OnInit {
           'espacio-academico?query=espacio_academico_padre,activo:true&limit=0',
         )
         .subscribe((response: any) => {
-          this.espaciosAcademicos = response['Data'];
+          this.espaciosAcademicos = this.ordenarAlfabeticamente(
+            response['Data'],
+          );
           resolve(true);
         });
     });
+  }
+
+  cargarPlanEstudios(proyectoAcademicoId: number): Promise<void> {
+    return new Promise((resolve) => {
+      this.planEstudiosService
+        .get(
+          `plan_estudio?query=activo:true,ProyectoAcademicoId:${proyectoAcademicoId}&sortby=Nombre&order=asc&limit=0`,
+        )
+        .subscribe(
+          (response: any) => {
+            const datos = Array.isArray(response)
+              ? response
+              : (response?.Data ?? response?.data ?? []);
+            this.planEstudio = this.ordenarAlfabeticamente(datos);
+            this.planesEstudioSelect = this.planEstudio;
+            resolve();
+          },
+          () => {
+            this.planEstudio = [];
+            this.planesEstudioSelect = [];
+            resolve();
+          },
+        );
+    });
+  }
+
+  cargarProgramasAcademicos(
+    nivelFormacionId: number,
+    subNivelFormacionId: number,
+  ): void {
+    this.programasAcademicos = this.ordenarAlfabeticamente(
+      this.proyectos.filter(
+        (proyecto) =>
+          proyecto.NivelFormacionId?.NivelFormacionPadreId?.Id ==
+            nivelFormacionId &&
+          proyecto.NivelFormacionId?.Id == subNivelFormacionId,
+      ),
+    );
+    this.programasAcademicosSelect = this.programasAcademicos;
   }
 
   async cargarEstadosAprobacion() {
@@ -310,12 +426,16 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       this.espaciosAcademicosService
         .get('estado-aprobacion?query=activo:true&limit=0')
         .subscribe((response: any) => {
-          this.estadosAprobacion = response['Data'];
+          this.estadosAprobacion = this.ordenarAlfabeticamente(
+            response['Data'],
+          );
           resolve(true);
         });
     });
   }
 
+  /*
+  // ESPACIOS REQUERIDOS DESACTIVADOS
   obtenerEspaciosRequeridos(event: any): void {
     const idsSeleccionados: string[] = event.value;
 
@@ -323,28 +443,78 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       idsSeleccionados.includes(espacio._id),
     );
   }
+  */
 
   onNivelChange(event: any): void {
     this.nivelSeleccionado = event.value;
     this.inputBoxColor = 'white';
     this.proyectosSelect = [];
+    this.programasAcademicosSelect = [];
     this.formProyecto.get('sub_nivel')?.setValue('');
-    this.formProyecto.get('proyecto_curricular')?.setValue('');
+    this.formEspacioAcademico.get('programa_academico')?.setValue('');
+    this.formEspacioAcademico.get('plan_estudios')?.setValue('');
+    this.planesEstudioSelect = [];
   }
 
   onSubNivelChange(event: any): void {
     this.inputBoxColor = 'white';
     this.proyectosSelect = [];
     this.subNivelSeleccionado = event.value;
-    this.formProyecto.get('proyecto_curricular')?.setValue('');
-    this.proyectos.forEach((proyecto) => {
-      if (
-        proyecto.NivelFormacionId &&
-        proyecto.NivelFormacionId.Id == event.value
-      ) {
-        this.proyectosSelect.push(proyecto);
+    this.formEspacioAcademico.get('programa_academico')?.setValue('');
+    this.formEspacioAcademico.get('plan_estudios')?.setValue('');
+    this.planesEstudioSelect = [];
+    this.proyectosSelect = this.ordenarAlfabeticamente(
+      this.proyectos.filter(
+        (proyecto) =>
+          proyecto.NivelFormacionId &&
+          proyecto.NivelFormacionId.Id == event.value,
+      ),
+    );
+    this.cargarProgramasAcademicos(this.nivelSeleccionado, event.value);
+  }
+
+  onProgramaAcademicoChange(event: any): void {
+    const programa = this.programasAcademicosSelect.find(
+      (item: any) => item.Id == event.value,
+    );
+    if (!programa) {
+      return;
+    }
+
+    const proyecto = programa;
+    const nivelFormacion = proyecto.NivelFormacionId;
+    const proyectoId = proyecto.Id;
+    const subnivelId = nivelFormacion?.NivelFormacionPadreId?.Id
+      ? nivelFormacion.Id
+      : nivelFormacion?.Id;
+
+    if (subnivelId) {
+      this.formProyecto.get('sub_nivel')?.setValue(subnivelId);
+      this.subNivelSeleccionado = subnivelId;
+    }
+
+    this.proyectosSelect = this.ordenarAlfabeticamente(
+      this.proyectos.filter(
+        (item: any) =>
+          item.NivelFormacionId && item.NivelFormacionId.Id == subnivelId,
+      ),
+    );
+    if (!this.proyectosSelect.find((item: any) => item.Id == proyectoId)) {
+      const proyectoExistente = this.proyectos.find(
+        (item: any) => item.Id == proyectoId,
+      );
+      if (proyectoExistente) {
+        this.proyectosSelect = this.ordenarAlfabeticamente([
+          ...this.proyectosSelect,
+          proyectoExistente,
+        ]);
       }
-    });
+    }
+
+    this.formEspacioAcademico.get('plan_estudios')?.setValue('');
+    this.planesEstudioSelect = [];
+    this.cargarPlanEstudios(proyectoId);
+    this.onProyectoChange({ value: proyectoId });
   }
 
   onProyectoChange(event: any): void {
@@ -375,6 +545,8 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     }
   }
 
+  /*
+  // CARGUE DOCUMENTAL DESACTIVADO
   onChangeArchivosSeleccionados(event: any) {
     const archivosSeleccionados: FileList | null = event.target.files;
 
@@ -442,23 +614,26 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       this.archivosSoporte.splice(index, 1);
     }
   }
+  */
 
   formularioCompleto(): boolean {
     const formsValid =
       this.formularioValido(this.formProyecto) &&
-      this.formEspacioAcademico.valid &&
-      this.formSoportes.valid;
+      this.formEspacioAcademico.valid;
     const totalHoras =
       this.valorHorasTotal ===
       Number(this.formEspacioAcademico.get('creditos')!.value) *
-        this.horasCredito;
+        this.horasCreditoSemanal;
+    /*
+    // VALIDACION DE ARCHIVOS DESACTIVADA
     let archivosValid = true;
     const archivosErroneos = this.validarArchivos(this.archivosSoporte);
     if (archivosErroneos.length > 0) {
       archivosValid = false;
     }
+    */
 
-    return formsValid && totalHoras && archivosValid;
+    return formsValid && totalHoras;
   }
 
   private formularioValido(form: FormGroup): boolean {
@@ -481,12 +656,12 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     if (
       this.valorHorasTotal !=
       Number(this.formEspacioAcademico.get('creditos')!.value) *
-        this.horasCredito
+        this.horasCreditoSemanal
     ) {
       this.mensajeTotalHoras =
-        'El total de horas debe ser igual a: ' +
+        'El total de horas semanales debe ser igual a: ' +
         Number(this.formEspacioAcademico.get('creditos')!.value) *
-          this.horasCredito +
+          this.horasCreditoSemanal +
         'h';
       error = true;
     } else {
@@ -502,6 +677,8 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       Number(this.formEspacioAcademico.get('hta')!.value);
   }
 
+  /*
+  // LOGICA DE VALIDACION Y CARGUE DOCUMENTAL DESACTIVADA
   validarArchivos(archivos: File[]): string[] {
     const archivosErroneos: string[] = [];
     for (const archivo of archivos) {
@@ -582,7 +759,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
         idArchivos.forEach((id, i) => {
           this.gestorDocumentalService.getByIdLocal(id).subscribe(
             () => {
-              /* Ya está */
+              // Ya está
             },
             () => {
               notDonwloaded.push(id);
@@ -623,10 +800,11 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       });
     });
   }
+  */
 
   postEspacio_Academico(espacio_academico: EspacioAcademico) {
-    this.espaciosAcademicosService
-      .post('espacio-academico', espacio_academico)
+    this.espacioAcademicoMidService
+      .post('espacios-academicos/', espacio_academico)
       .subscribe(
         (resp: any) => {
           if (resp.Status == '201' || resp.Status == 201) {
@@ -678,21 +856,32 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       );
   }
 
+  private obtenerProgramaPlanSeleccionados(): {
+    proyectoAcademicoId: number;
+    planEstudioId: string;
+  } {
+    const proyectoAcademicoId =
+      this.formStep2.getRawValue()['programa_academico'];
+    const planEstudioId = this.formStep2.getRawValue()['plan_estudios'];
+
+    return {
+      proyectoAcademicoId: Number(proyectoAcademicoId),
+      planEstudioId: String(planEstudioId),
+    };
+  }
+
   async prepararCreacion() {
     let newEspacio_Academico = new EspacioAcademico();
-    newEspacio_Academico.proyecto_academico_id = this.formStep1.get(
-      'proyecto_curricular',
-    )!.value;
+    const { proyectoAcademicoId, planEstudioId } =
+      this.obtenerProgramaPlanSeleccionados();
+    newEspacio_Academico.proyecto_academico_id = proyectoAcademicoId;
     newEspacio_Academico.nombre = this.formStep2.get('nombre')!.value;
-    newEspacio_Academico.codigo = this.formStep2.get('codigo')!.value;
-    newEspacio_Academico.codigo_abreviacion =
-      this.formStep2.get('codigo_abreviacion')!.value;
-    newEspacio_Academico.plan_estudio_id =
-      this.formStep2.get('plan_estudios')!.value;
+    newEspacio_Academico.plan_estudio_id = planEstudioId;
     newEspacio_Academico.tipo_espacio_id = this.formStep2.get('tipo')!.value;
     newEspacio_Academico.clasificacion_espacio_id =
       this.formStep2.get('clase')!.value;
     newEspacio_Academico.enfoque_id = this.formStep2.get('enfoque')!.value;
+    newEspacio_Academico.modalidad_id = this.formStep2.get('modalidad')!.value;
     newEspacio_Academico.creditos = Number(
       this.formStep2.get('creditos')!.value,
     );
@@ -706,12 +895,19 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       HTC: Number(this.formStep2.get('htc')!.value),
       HTA: Number(this.formStep2.get('hta')!.value),
     };
+    /*
+    // ESPACIOS REQUERIDOS DESACTIVADOS AL CREAR
     newEspacio_Academico.espacios_requeridos = this.formStep2.get(
       'espacios_requeridos',
     )!.value;
+    */
+    newEspacio_Academico.espacios_requeridos = [];
+    /*
+    // CARGUE DOCUMENTAL DESACTIVADO AL CREAR
     const archivos = await this.prepararArchivos();
     newEspacio_Academico.soporte_documental =
       await this.cargarArchivos(archivos);
+    */
     // que no están disponibles para primer instante, y tampoco en rol ASIS_PROYECTO
     const estado = this.estadosAprobacion.find(
       (estado: any) => estado.codigo_abreviacion == STD.IN_EDIT,
@@ -729,19 +925,19 @@ export class FormEspaciosAcademicosComponent implements OnInit {
 
   async prepararEdicion() {
     let editEspacio_Academico = new EspacioAcademico();
-    editEspacio_Academico.proyecto_academico_id = this.formStep1.get(
-      'proyecto_curricular',
-    )!.value;
+    const { proyectoAcademicoId, planEstudioId } =
+      this.obtenerProgramaPlanSeleccionados();
+    editEspacio_Academico.proyecto_academico_id = proyectoAcademicoId;
     editEspacio_Academico.nombre = this.formStep2.get('nombre')!.value;
     editEspacio_Academico.codigo = this.formStep2.get('codigo')!.value;
     editEspacio_Academico.codigo_abreviacion =
       this.formStep2.get('codigo_abreviacion')!.value;
-    editEspacio_Academico.plan_estudio_id =
-      this.formStep2.get('plan_estudios')!.value;
+    editEspacio_Academico.plan_estudio_id = planEstudioId;
     editEspacio_Academico.tipo_espacio_id = this.formStep2.get('tipo')!.value;
     editEspacio_Academico.clasificacion_espacio_id =
       this.formStep2.get('clase')!.value;
     editEspacio_Academico.enfoque_id = this.formStep2.get('enfoque')!.value;
+    editEspacio_Academico.modalidad_id = this.formStep2.get('modalidad')!.value;
     editEspacio_Academico.creditos = Number(
       this.formStep2.get('creditos')!.value,
     );
@@ -756,9 +952,15 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       HTA: Number(this.formStep2.get('hta')!.value),
     };
     editEspacio_Academico.grupo = this.formStep2.get('grupos')!.value;
+    /*
+    // ESPACIOS REQUERIDOS DESACTIVADOS AL EDITAR
     editEspacio_Academico.espacios_requeridos = this.formStep2.get(
       'espacios_requeridos',
     )!.value;
+    */
+    editEspacio_Academico.espacios_requeridos = [];
+    /*
+    // CARGUE DOCUMENTAL DESACTIVADO AL EDITAR
     const archivosNuevos = await this.prepararArchivos();
     if (archivosNuevos.length >= this.archivosSoporte.length) {
       editEspacio_Academico.soporte_documental =
@@ -766,6 +968,9 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     } else {
       editEspacio_Academico.soporte_documental = [];
     }
+    */
+    /*
+    // ESTADO Y OBSERVACIONES DESACTIVADOS EN EL PASO FINAL
     if (this.IsAdmin) {
       editEspacio_Academico.estado_aprobacion_id =
         this.formStep3.get('aprobado')!.value;
@@ -779,6 +984,7 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       editEspacio_Academico.observacion =
         this.formStep3.get('observaciones')!.value;
     }
+    */
     // que no se manejan pero requieren
     editEspacio_Academico.inscritos = 0;
     editEspacio_Academico.periodo_id = 0;
@@ -823,7 +1029,10 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     } else {
       this.formProyecto.markAllAsTouched();
       this.formEspacioAcademico.markAllAsTouched();
+      /*
+      // FORMULARIO DE SOPORTES Y OBSERVACIONES DESACTIVADO
       this.formSoportes.markAllAsTouched();
+      */
       this.highlightInvalidFields(); // Llama al método para resaltar campos inválidos
       this.popUpManager.showPopUpGeneric(
         this.translate.instant('espacios_academicos.espacios_academicos'),
@@ -838,7 +1047,10 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     this.formStep1.reset();
     this.espaciosRequeridos = [];
     this.formStep2.reset();
+    /*
+    // LIMPIEZA DE SOPORTES DOCUMENTALES DESACTIVADA
     this.archivosSoporte = [];
+    */
   }
 
   async cargarFormulario(espacioAcademico: EspacioAcademico) {
@@ -852,14 +1064,18 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       contexto.proyecto,
       espacioAcademico.agrupacion_espacios_id,
     );
+    await this.cargarPlanEstudios(contexto.proyecto.Id);
 
     this.formStep1.patchValue({
       nivel: contexto.nivel.Id,
       sub_nivel: contexto.subnivel.Id,
-      proyecto_curricular: contexto.proyecto.Id,
     });
 
+    /*
+    // CARGUE DE ESPACIOS REQUERIDOS DESACTIVADO
     const espaciosRequeridos = this.cargarEspaciosRequeridos(espacioAcademico);
+    */
+    const espaciosRequeridos: any[] = [];
     this.formStep2.patchValue(
       this.obtenerValoresFormularioEspacio(
         espacioAcademico,
@@ -867,11 +1083,14 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       ),
     );
     this.CalcularHorasTotal();
+    /*
+    // CARGUE DE SOPORTES Y OBSERVACIONES DESACTIVADO
     this.cargarSoportesDocumentales(espacioAcademico);
     this.formStep3.patchValue({
       aprobado: espacioAcademico.estado_aprobacion_id,
       observaciones: espacioAcademico.observacion,
     });
+    */
   }
 
   private obtenerContextoFormulario(espacioAcademico: EspacioAcademico) {
@@ -901,11 +1120,14 @@ export class FormEspaciosAcademicosComponent implements OnInit {
 
     this.nivelSeleccionado = nivel.Id;
     this.subNivelSeleccionado = subnivel.Id;
-    this.proyectosSelect = this.proyectos.filter(
-      (proyecto) =>
-        proyecto.NivelFormacionId &&
-        proyecto.NivelFormacionId.Id == subnivel.Id,
+    this.proyectosSelect = this.ordenarAlfabeticamente(
+      this.proyectos.filter(
+        (proyecto) =>
+          proyecto.NivelFormacionId &&
+          proyecto.NivelFormacionId.Id == subnivel.Id,
+      ),
     );
+    this.cargarProgramasAcademicos(nivel.Id, subnivel.Id);
 
     return { proyecto, nivel, subnivel };
   }
@@ -934,6 +1156,8 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     this.btnAgrupaciondisabled = true;
   }
 
+  /*
+  // RECUPERACION DE ESPACIOS REQUERIDOS DESACTIVADA
   private cargarEspaciosRequeridos(espacioAcademico: EspacioAcademico) {
     let espaciosRequeridos: any[] = [];
     if (Array.isArray(espacioAcademico.espacios_requeridos)) {
@@ -952,17 +1176,23 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     }
     return espaciosRequeridos;
   }
+  */
 
   private obtenerValoresFormularioEspacio(
     espacioAcademico: EspacioAcademico,
     espaciosRequeridos: any[],
   ) {
     const horas: any = espacioAcademico.distribucion_horas;
+    const planEstudio = this.planesEstudioSelect.find(
+      (plan) =>
+        String(plan.Id) === String(espacioAcademico.plan_estudio_id),
+    );
     return {
       nombre: espacioAcademico.nombre,
       codigo: espacioAcademico.codigo,
       codigo_abreviacion: espacioAcademico.codigo_abreviacion,
-      plan_estudios: espacioAcademico.plan_estudio_id,
+      programa_academico: espacioAcademico.proyecto_academico_id,
+      plan_estudios: planEstudio?.Id ?? espacioAcademico.plan_estudio_id,
       tipo:
         this.tipos.find((tipo) => tipo.Id == espacioAcademico.tipo_espacio_id)
           ?.Id ?? espacioAcademico.tipo_espacio_id,
@@ -974,6 +1204,10 @@ export class FormEspaciosAcademicosComponent implements OnInit {
         this.enfoques.find(
           (enfoque) => enfoque.Id == espacioAcademico.enfoque_id,
         )?.Id ?? espacioAcademico.enfoque_id,
+      modalidad:
+        this.modalidades.find(
+          (modalidad) => modalidad.Id == espacioAcademico.modalidad_id,
+        )?.Id ?? espacioAcademico.modalidad_id,
       creditos: espacioAcademico.creditos,
       espacio_modular: espacioAcademico.espacio_modular,
       agrupacion_espacios: espacioAcademico.agrupacion_espacios_id,
@@ -986,6 +1220,8 @@ export class FormEspaciosAcademicosComponent implements OnInit {
     };
   }
 
+  /*
+  // RECUPERACION DE SOPORTES DOCUMENTALES DESACTIVADA
   private cargarSoportesDocumentales(espacioAcademico: EspacioAcademico) {
     let fillSoporte = '';
     const soportesDocumentalesRaw: any[] = Array.isArray(
@@ -1039,12 +1275,12 @@ export class FormEspaciosAcademicosComponent implements OnInit {
       })
       .catch(notificarErrorSoporte);
   }
+  */
 
   highlightInvalidFields() {
     const controlGroups: FormGroup[] = [
       this.formProyecto,
       this.formEspacioAcademico,
-      this.formSoportes,
     ];
 
     for (const controlGroup of controlGroups) {

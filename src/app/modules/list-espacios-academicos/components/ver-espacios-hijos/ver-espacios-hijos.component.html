@@ -1,6 +1,6 @@
-<mat-card>
+<mat-card class="child-spaces-page">
   <div class="container">
-    <div class="justify-between mt-3 mb-3">
+    <div class="justify-between mt-3 mb-3 page-header">
       <h3 class="mt-2">
         {{ "espacios_academicos.grupos_espacio_academico" | translate }}
       </h3>
@@ -13,7 +13,7 @@
         {{ "GLOBAL.regresar" | translate }}
       </button>
     </div>
-    <div class="alert info class mt-4">
+    <div class="alert info class mt-4 page-info">
       <mat-icon class="icon">info</mat-icon>
       <span>{{
         "espacios_academicos.mensaje_grupos_espacio_academico" | translate
@@ -23,7 +23,7 @@
     @if (banderaInfoEspacio) {
       <div>
         <hr class="gradient-hr" />
-        <div class="row mt-4 mb-4 center-v">
+        <div class="row mt-4 mb-4 center-v space-summary">
           <div class="col-6 center-v center-h">
             <mat-icon color="primary">dns</mat-icon>
             <p class="ml-3">
@@ -84,7 +84,7 @@
                 <h4 class="mt-2 ml-2">
                   {{ "espacios_academicos.grupos_espacio_academico" | translate }}
                 </h4>
-                <table mat-table [dataSource]="gruposDeEspacioAcademico" class="mt-3">
+                <table mat-table [dataSource]="gruposDeEspacioAcademico" class="mt-3 groups-table">
                   @for (columna of gruposContructorTabla; track columna) {
                     <ng-container
                       [matColumnDef]="columna.columnDef"
