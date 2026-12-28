@@ -58,12 +58,10 @@
               @if (element.estado == "En Edición") {
                 <button
                   mat-menu-item
-                  routerLink="/formulario/editar/{{ element._id }}"
+                  routerLink="/formulario/visualizar/{{ element._id }}"
                 >
-                  <mat-icon color="accent">edit</mat-icon>
-                  <span>{{
-                    "GLOBAL.tooltip_editar_registro" | translate
-                  }}</span>
+                  <mat-icon color="accent">search</mat-icon>
+                  <span>{{ "GLOBAL.ver" | translate }}</span>
                 </button>
               }
               @if (
