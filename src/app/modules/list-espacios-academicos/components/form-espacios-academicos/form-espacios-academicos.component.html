@@ -4,7 +4,7 @@
       <button mat-mini-fab color="primary" routerLink="" class="back-button">
         <mat-icon>arrow_back</mat-icon>
       </button>
-      {{ "espacios_academicos.crear_espacios" | translate }}
+      {{ tituloFormulario | translate }}
     </mat-card-title>
   </mat-card-header>
   <mat-card-content class="espacios-form-content">
@@ -68,31 +68,6 @@
             }
           </mat-form-field>
 
-          <mat-form-field class="form-field">
-            <mat-label>{{ "GLOBAL.proyecto_academico" | translate }}</mat-label>
-            <mat-select
-              formControlName="proyecto_curricular"
-              (selectionChange)="onProyectoChange($event)"
-            >
-              <mat-option>{{
-                "espacios_academicos.select_proyecto" | translate
-              }}</mat-option>
-              @for (proyecto of proyectosSelect; track proyecto) {
-                <mat-option [value]="proyecto.Id">{{
-                  proyecto.Nombre
-                }}</mat-option>
-              }
-            </mat-select>
-            @if (
-              formProyecto?.get("proyecto_curricular")?.touched &&
-              formProyecto?.get("proyecto_curricular")?.invalid
-            ) {
-              <mat-hint align="start">{{
-                "GLOBAL.falta_campo" | translate
-              }}</mat-hint>
-            }
-          </mat-form-field>
-
           <button mat-flat-button color="accent" matStepperNext>
             {{ "GLOBAL.siguiente" | translate }}
           </button>
@@ -123,38 +98,71 @@
               </mat-form-field>
             </div>
 
-            <div class="form-item form-col1">
-              <mat-form-field class="form-field">
-                <mat-label>{{ "GLOBAL.codigo" | translate }}</mat-label>
-                <input
-                  matInput
-                  formControlName="codigo"
-                  [readonly]="visualizar"
-                />
-                @if (
-                  formEspacioAcademico?.get("codigo")?.touched &&
-                  formEspacioAcademico?.get("codigo")?.invalid
-                ) {
-                  <mat-hint align="start">{{
-                    "GLOBAL.falta_campo" | translate
-                  }}</mat-hint>
-                }
-              </mat-form-field>
-            </div>
+            @if (accion !== 'crear') {
+              <div class="form-item form-col1">
+                <mat-form-field class="form-field">
+                  <mat-label>{{ "GLOBAL.codigo" | translate }}</mat-label>
+                  <input
+                    matInput
+                    formControlName="codigo"
+                    [disabled]="visualizar || editar"
+                  />
+                  @if (
+                    formEspacioAcademico?.get("codigo")?.touched &&
+                    formEspacioAcademico?.get("codigo")?.invalid
+                  ) {
+                    <mat-hint align="start">{{
+                      "GLOBAL.falta_campo" | translate
+                    }}</mat-hint>
+                  }
+                </mat-form-field>
+              </div>
+
+              <div class="form-item form-col1">
+                <mat-form-field class="form-field">
+                  <mat-label>{{
+                    "GLOBAL.codigo_abreviacion" | translate
+                  }}</mat-label>
+                  <input
+                    matInput
+                    formControlName="codigo_abreviacion"
+                    [disabled]="visualizar || editar"
+                  />
+                  @if (
+                    formEspacioAcademico?.get("codigo_abreviacion")?.touched &&
+                    formEspacioAcademico?.get("codigo_abreviacion")?.invalid
+                  ) {
+                    <mat-hint align="start">{{
+                      "GLOBAL.falta_campo" | translate
+                    }}</mat-hint>
+                  }
+                </mat-form-field>
+              </div>
+            }
 
             <div class="form-item form-col1">
               <mat-form-field class="form-field">
-                <mat-label>{{
-                  "GLOBAL.codigo_abreviacion" | translate
-                }}</mat-label>
-                <input
-                  matInput
-                  formControlName="codigo_abreviacion"
-                  [readonly]="visualizar"
-                />
+                <mat-label>{{ "GLOBAL.proyecto_academico" | translate }}</mat-label>
+                <mat-select
+                  formControlName="programa_academico"
+                  (selectionChange)="onProgramaAcademicoChange($event)"
+                  [disabled]="visualizar"
+                >
+                  <mat-option>{{
+                    "espacios_academicos.select_proyecto" | translate
+                  }}</mat-option>
+                  @for (
+                    programa of programasAcademicosSelect;
+                    track programa
+                  ) {
+                    <mat-option [value]="programa.Id">{{
+                      programa.Nombre
+                    }}</mat-option>
+                  }
+                </mat-select>
                 @if (
-                  formEspacioAcademico?.get("codigo_abreviacion")?.touched &&
-                  formEspacioAcademico?.get("codigo_abreviacion")?.invalid
+                  formEspacioAcademico?.get("programa_academico")?.touched &&
+                  formEspacioAcademico?.get("programa_academico")?.invalid
                 ) {
                   <mat-hint align="start">{{
                     "GLOBAL.falta_campo" | translate
@@ -168,12 +176,19 @@
                 <mat-label>{{
                   "espacios_academicos.plan_estudios" | translate
                 }}</mat-label>
-                <input
-                  matInput
-                  type="number"
+                <mat-select
                   formControlName="plan_estudios"
-                  [readonly]="visualizar"
-                />
+                  [disabled]="visualizar"
+                >
+                  <mat-option>{{
+                    "espacios_academicos.placeholder_plan_estudios" | translate
+                  }}</mat-option>
+                  @for (plan of planesEstudioSelect; track plan) {
+                    <mat-option [value]="plan.Id">{{
+                      plan.Nombre
+                    }}</mat-option>
+                  }
+                </mat-select>
                 @if (
                   formEspacioAcademico?.get("plan_estudios")?.touched &&
                   formEspacioAcademico?.get("plan_estudios")?.invalid
